@@ -1,0 +1,8 @@
+# M36 — decoded G1T alias recovery
+M35 run 46115174978 accepted, artifact 15251490927. 19322 typed RDB records: 14969 G1T (13869 native,543 decoded without alias,557 not found in scanned tree); 4353 TEXINFO (4171 native,170 decoded without alias,12 not found). All 880 planned TEXINFO payloads parsed, 1546 newly indexed records, 150 Pokemon label records (122 MountPoint_2 0x0017d6e2,26 primary pack,2 MountPoint_1 0x00176283). No new exact missing item label.
+
+Priority original pairs in primary pack:
+- 93663af2 TEXINFO root record 34958, 246 sprites; G1T 0365923d root record 832, 28946012 bytes, decoded/root_000832_0365923d.fdata_idrk.bin.
+- 8ba71e46 TEXINFO root record 33091, 65 sprites; G1T 28a53f91 root record 9802, 7162532 bytes, decoded/root_009802_28a53f91.fdata_idrk.bin.
+
+368 previously unresolved rows have one layout hash and a unique typed RDB G1T with selected path. 50 ambiguous rows remain review only. M36 stages local aliases after RDB size, Git blob and original magic checks, uses original strict TEXINFO UV crop exporter, and emits PNGs with source-path/SHA evidence. Also checks the 150 Pokemon label records against current layout edges, rejects already indexed registry pairs, multiple candidates or incompatible platform flags. MountPoint_2 typed KIDS graph if unresolved is next work, not a proven mapping. Compare new decoded sprites with 62 reference portraits, only candidates; no third-party reference files or staged raw binaries in artifact. No automatic Hub promotion. The 569 missing typed records largely belong to ff03 archives; the root/system inventory is not proof of all mounted archive availability.
