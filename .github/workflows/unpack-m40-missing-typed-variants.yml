@@ -20,6 +20,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             Scripts/resources/
+            Scripts/unpack/
             UnPack/2.0.1/Resources/Textures/Indexes/layout-textures.tsv
             2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdb
             2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdx
