@@ -1,0 +1,64 @@
+name: M40 - Missing typed KIDSOBJDB variants and grouping
+on:
+  push:
+    branches: [feature/pokopia-m34-missing-image-recovery]
+    paths:
+      - Scripts/resources/m40_missing_typed_variants.py
+      - .github/workflows/unpack-m40-missing-typed-variants.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            Scripts/resources/
+            UnPack/2.0.1/Resources/Textures/Indexes/layout-textures.tsv
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdb
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdx
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/system.rdb
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/system.rdx
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow==13.0.0 numpy==2.5.5 texture2ddecoder==1.0.6
+      - name: Retrieve accepted M35 original resource inventory
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/46115174978 --jq .head_sha)" = 61af29645db60374f689e3fb2618402da8f45acc
+          test "$(gh api repos/$GH_REPO/actions/runs/46115174978 --jq .conclusion)" = success
+          gh run download 46115174978 -n pokopia-m35-rdb-image-payload-inventory -D build/m35
+      - name: Retrieve accepted M39 variant reports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/46117149052 --jq .head_sha)" = 7f5e411e5851f0a3ec65f20336408eff618e13e6
+          test "$(gh api repos/$GH_REPO/actions/runs/46117149052 --jq .conclusion)" = success
+          gh run download 46117149052 -n pokopia-m39-native-multi-g1t-variants -D build/m39-accepted
+          echo '4e651b60181a12facfc969b222ea8fe6e39cd3223df4b93729e39bc08847e0a2  build/m39-accepted/native-variants.csv' | sha256sum -c -
+          echo '74b7f1682e650430af568677368870b91b18ecde748c0d77acd9b29f47aafc2f  build/m39-accepted/variant-plan-audit.csv' | sha256sum -c -
+      - run: python -m Scripts.resources.m40_missing_typed_variants --plan
+      - name: Fetch exact original typed sources
+        run: |
+          if [ -s build/m40/sparse-paths.txt ]; then
+            git sparse-checkout add --stdin < build/m40/sparse-paths.txt
+          fi
+      - run: python -m Scripts.resources.m40_missing_typed_variants
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokopia-m40-missing-typed-variants
+          path: |
+            build/m40/*.csv
+            build/m40/*.json
+            build/m40/decoded/
+          if-no-files-found: error
