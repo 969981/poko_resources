@@ -1,0 +1,51 @@
+name: M41 - Native locale group evidence
+on:
+  push:
+    branches: [feature/pokopia-m34-missing-image-recovery]
+    paths:
+      - Scripts/resources/m41_native_locale_groups.py
+      - .github/workflows/unpack-m41-native-locale-groups.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            Scripts/resources/
+            Scripts/unpack/
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdb
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/root.rdx
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/system.rdb
+            2.0.1/romfs/motor_asset_re/KIDS_PLATFORM_OUNCE/system.rdx
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow==13.0.0 numpy==2.5.5 texture2ddecoder==1.0.6
+      - name: Retrieve accepted M39 and M40 evidence
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/actions/runs/46117149052 --jq .head_sha)" = 7f5e411e5851f0a3ec65f20336408eff618e13e6
+          test "$(gh api repos/$GH_REPO/actions/runs/46117149052 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/46120117260 --jq .head_sha)" = 8bb7452c75dc8345bebef0246eeee256e6aa2a0b
+          test "$(gh api repos/$GH_REPO/actions/runs/46120117260 --jq .conclusion)" = success
+          gh run download 46117149052 -n pokopia-m39-native-multi-g1t-variants -D build/m39-accepted
+          gh run download 46120117260 -n pokopia-m40-missing-typed-variants -D build/m40-accepted
+          echo '4e651b60181a12facfc969b222ea8fe6e39cd3223df4b93729e39bc08847e0a2  build/m39-accepted/native-variants.csv' | sha256sum -c -
+          echo 'dfc7c2468cb977d2773bb8298aadc3cf16b0c71445033d2890bd242e6452efaf  build/m40-accepted/native-variants.csv' | sha256sum -c -
+      - run: python -m Scripts.resources.m41_native_locale_groups
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokopia-m41-native-locale-groups
+          path: build/m41/
+          if-no-files-found: error
