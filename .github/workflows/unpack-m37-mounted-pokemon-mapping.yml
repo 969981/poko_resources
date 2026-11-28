@@ -1,0 +1,47 @@
+name: M37 - MountPoint typed Pokemon object mapping
+on:
+  push:
+    branches: [feature/pokopia-m34-missing-image-recovery]
+    paths:
+      - Scripts/resources/m37_mounted_pokemon_object_mapping.py
+      - .github/workflows/unpack-m37-mounted-pokemon-mapping.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            Scripts/resources/
+            UnPack/2.0.1/Resources/Textures/Indexes/layout-textures.tsv
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow numpy
+      - name: Retrieve immutable accepted M36 candidate evidence
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/46115451653 --jq .head_sha)" = 9aac4a48604ed3b7d3980d6394d797e7008bd348
+          test "$(gh api repos/$GH_REPO/actions/runs/46115451653 --jq .conclusion)" = success
+          gh run download 46115451653 -n pokopia-m36-native-atlas-recovery -D build/m36
+      - run: python -m Scripts.resources.m37_mounted_pokemon_object_mapping --plan
+      - name: Fetch only source-qualified KIDS databases
+        run: |
+          if [ -s build/m37/sparse-paths.txt ]; then
+            git sparse-checkout add --stdin < build/m37/sparse-paths.txt
+          fi
+      - run: python -m Scripts.resources.m37_mounted_pokemon_object_mapping
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokopia-m37-mounted-pokemon-object-mapping
+          path: build/m37/
+          if-no-files-found: error
