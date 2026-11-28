@@ -78,9 +78,9 @@ def get_plan():
     missing_rows=[]
     for iid,row in sorted(missing.items()):
         missing_rows.append({"item_id":iid,"name_zhs":row["zhs"],"name_en":row["en"],
-          "raw_0x26":raw[iid]["category_candidate_u8_at_0x26"],"exact_native_filename_rows":len(by_id[iid]),
-          "decode_ready_rows":by_id[iid].count("EXACT_SOURCE_PAIR_READY_FOR_DECODE"),
-          "status":"EXACT_LABEL_CANDIDATE_REVIEW" if by_id[iid] else "NO_EXACT_ITEM_LABEL_IN_INDEX"})
+          "raw_0x26":raw[iid]["category_candidate_u8_at_0x26"],"exact_native_filename_rows":len(by_id.get(iid,[])),
+          "decode_ready_rows":by_id.get(iid,[]).count("EXACT_SOURCE_PAIR_READY_FOR_DECODE"),
+          "status":"EXACT_LABEL_CANDIDATE_REVIEW" if by_id.get(iid) else "NO_EXACT_ITEM_LABEL_IN_INDEX"})
     # Preserve distinct source-qualified records; reject collisions.
     keys=[(x["texinfo_path"],x["record_index"],x["g1t_path"],x["layer"]) for x in selected]
     if len(keys)!=len(set(keys)):raise ValueError("duplicate recovery source key")
@@ -90,11 +90,12 @@ def get_plan():
     dump(OUT/"decode-plan.json",selected)
     paths=sorted({x[k] for x in selected for k in ("texinfo_path","g1t_path")})
     (OUT/"sparse-paths.txt").write_text("".join("/"+x+"\n" for x in paths),encoding="utf-8")
-    summary={"named_items_missing":len(missing),"missing_item_ids_with_exact_label":len(by_id),
+    summary={"named_items_missing":len(missing),"missing_item_ids_with_exact_label":sum(bool(v) for v in by_id.values()),
       "missing_item_ids_with_decode_ready_source":sum("EXACT_SOURCE_PAIR_READY_FOR_DECODE" in v for v in by_id.values()),
       "unresolved_misc_index_records":sum(x["status"]!="INDEXED_ORIGINAL_TEXINFO_G1T_PAIR" for x in misc),
       "decode_ready_sources":len(selected),"decode_ready_by_kind":dict(Counter(x["category_candidate"] for x in selected)),
       "original_game_id_mapping_verified":False}
+    assert summary["missing_item_ids_with_exact_label"]==sum(int(x["exact_native_filename_rows"])>0 for x in missing_rows)
     dump(OUT/"plan-summary.json",summary);print(json.dumps(summary,indent=2))
 def review():
     from Scripts.resources.export_native_misc_samples import export
